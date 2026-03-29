@@ -1,7 +1,7 @@
-import { AgentStudio } from './AgentStudio'
+import { AgentStudio } from "./AgentStudio";
 
-function App() {
-  return <AgentStudio />
-}
+const App = () => {
+  return <AgentStudio />;
+};
 
-export default App
+export default App;

@@ -5,14 +5,14 @@ import type { DragPayload } from '../types'
 
 type SetIds = Dispatch<SetStateAction<string[]>>
 
-export function handleAgentDragEnd(
+export const handleAgentDragEnd = (
   event: DragEndEvent,
   ctx: {
     setSelectedProfile: (id: string) => void
     setSelectedSkills: SetIds
     setSelectedLayers: SetIds
   },
-) {
+) => {
   const { active, over } = event
   if (!over) return
 
@@ -85,4 +85,4 @@ export function handleAgentDragEnd(
       return arrayMove(prev, oldI, newI)
     })
   }
-}
+};

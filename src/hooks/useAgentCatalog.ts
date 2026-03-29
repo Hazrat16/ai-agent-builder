@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import type { AgentData } from '../types'
 
-export function useAgentCatalog() {
+export const useAgentCatalog = () => {
   const [data, setData] = useState<AgentData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -33,4 +33,4 @@ export function useAgentCatalog() {
   }, [refetch])
 
   return { data, loading, error, refetch }
-}
+};

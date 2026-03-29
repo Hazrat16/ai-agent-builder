@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -8,144 +7,160 @@ import {
   useSensors,
   type DragEndEvent,
   type DragStartEvent,
-} from '@dnd-kit/core'
-import { useAgentCatalog } from './hooks/useAgentCatalog'
-import { useSavedAgents } from './hooks/useSavedAgents'
-import { handleAgentDragEnd } from './drag/handleAgentDragEnd'
-import { DraggablePaletteItem } from './components/DraggablePaletteItem'
-import { SortableCanvasItem } from './components/SortableCanvasItem'
-import { DropCanvasSection } from './components/DropCanvasSection'
-import { ProfileDropSlot } from './components/ProfileDropSlot'
-import { AI_PROVIDERS } from './constants'
-import type { AgentData, DragPayload, SavedAgent, Skill, Layer, AgentProfile } from './types'
+} from "@dnd-kit/core";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DraggablePaletteItem } from "./components/DraggablePaletteItem";
+import { DropCanvasSection } from "./components/DropCanvasSection";
+import { ProfileDropSlot } from "./components/ProfileDropSlot";
+import { SortableCanvasItem } from "./components/SortableCanvasItem";
+import { ThemeToggle } from "./components/ThemeToggle";
+import { AI_PROVIDERS } from "./constants";
+import { handleAgentDragEnd } from "./drag/handleAgentDragEnd";
+import { useAgentCatalog } from "./hooks/useAgentCatalog";
+import { useSavedAgents } from "./hooks/useSavedAgents";
+import { useTheme } from "./hooks/useTheme";
+import type {
+  AgentData,
+  AgentProfile,
+  DragPayload,
+  Layer,
+  SavedAgent,
+  Skill,
+} from "./types";
 
-function useSessionSeconds() {
-  const [sessionTime, setSessionTime] = useState(0)
+const useSessionSeconds = () => {
+  const [sessionTime, setSessionTime] = useState(0);
   useEffect(() => {
-    const interval = setInterval(() => setSessionTime((t) => t + 1), 1000)
-    return () => clearInterval(interval)
-  }, [])
-  return sessionTime
-}
+    const interval = setInterval(() => setSessionTime((t) => t + 1), 1000);
+    return () => clearInterval(interval);
+  }, []);
+  return sessionTime;
+};
 
-function useAnalyticsHeartbeat(agentName: string) {
-  const nameRef = useRef(agentName)
+const useAnalyticsHeartbeat = (agentName: string) => {
+  const nameRef = useRef(agentName);
   useEffect(() => {
-    nameRef.current = agentName
-  }, [agentName])
+    nameRef.current = agentName;
+  }, [agentName]);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      const n = nameRef.current
-      if (n !== '') {
-        console.log(`[Analytics Heartbeat] User is working on agent named: "${n}"`)
+      const n = nameRef.current;
+      if (n !== "") {
+        console.log(
+          `[Analytics Heartbeat] User is working on agent named: "${n}"`,
+        );
       } else {
-        console.log(`[Analytics Heartbeat] User is working on an unnamed agent draft...`)
+        console.log(
+          `[Analytics Heartbeat] User is working on an unnamed agent draft...`,
+        );
       }
-    }, 8000)
-    return () => clearInterval(interval)
-  }, [])
-}
+    }, 8000);
+    return () => clearInterval(interval);
+  }, []);
+};
 
-type OverlayInfo = { title: string; subtitle?: string; tone: 'cyan' | 'violet' | 'amber' }
+type OverlayInfo = {
+  title: string;
+  subtitle?: string;
+  tone: "cyan" | "violet" | "amber";
+};
 
-export function AgentStudio() {
-  const { data, loading, error, refetch } = useAgentCatalog()
-  const { savedAgents, clearAll, removeAt, appendAgent } = useSavedAgents()
-  const sessionTime = useSessionSeconds()
+export const AgentStudio = () => {
+  const { data, loading, error, refetch } = useAgentCatalog();
+  const { savedAgents, clearAll, removeAt, appendAgent } = useSavedAgents();
+  const { theme, toggleTheme } = useTheme();
+  const sessionTime = useSessionSeconds();
 
-  const [selectedProfile, setSelectedProfile] = useState('')
-  const [selectedSkills, setSelectedSkills] = useState<string[]>([])
-  const [selectedLayers, setSelectedLayers] = useState<string[]>([])
-  const [agentName, setAgentName] = useState('')
-  const [selectedProvider, setSelectedProvider] = useState('')
+  const [selectedProfile, setSelectedProfile] = useState("");
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [selectedLayers, setSelectedLayers] = useState<string[]>([]);
+  const [agentName, setAgentName] = useState("");
+  const [selectedProvider, setSelectedProvider] = useState("");
 
-  const [overlay, setOverlay] = useState<OverlayInfo | null>(null)
+  const [overlay, setOverlay] = useState<OverlayInfo | null>(null);
 
-  useAnalyticsHeartbeat(agentName)
+  useAnalyticsHeartbeat(agentName);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 8 },
     }),
-  )
+  );
 
   const profileEntity = useMemo(() => {
-    if (!data || !selectedProfile) return null
-    return data.agentProfiles.find((p) => p.id === selectedProfile) ?? null
-  }, [data, selectedProfile])
+    if (!data || !selectedProfile) return null;
+    return data.agentProfiles.find((p) => p.id === selectedProfile) ?? null;
+  }, [data, selectedProfile]);
 
   const availableSkills = useMemo(() => {
-    if (!data) return []
-    return data.skills.filter((s) => !selectedSkills.includes(s.id))
-  }, [data, selectedSkills])
+    if (!data) return [];
+    return data.skills.filter((s) => !selectedSkills.includes(s.id));
+  }, [data, selectedSkills]);
 
   const availableLayers = useMemo(() => {
-    if (!data) return []
-    return data.layers.filter((l) => !selectedLayers.includes(l.id))
-  }, [data, selectedLayers])
+    if (!data) return [];
+    return data.layers.filter((l) => !selectedLayers.includes(l.id));
+  }, [data, selectedLayers]);
 
   const skillIdsForSortable = useMemo(
     () => selectedSkills.map((id) => `skill-${id}`),
     [selectedSkills],
-  )
+  );
   const layerIdsForSortable = useMemo(
     () => selectedLayers.map((id) => `layer-${id}`),
     [selectedLayers],
-  )
+  );
 
   const onDragStart = useCallback(
     (event: DragStartEvent) => {
-      const payload = event.active.data.current as DragPayload | undefined
-      if (!payload) return
-      if (payload.type === 'library-profile') {
-        const p = data?.agentProfiles.find((x) => x.id === payload.profileId)
+      const payload = event.active.data.current as DragPayload | undefined;
+      if (!payload) return;
+      if (payload.type === "library-profile") {
+        const p = data?.agentProfiles.find((x) => x.id === payload.profileId);
         setOverlay({
-          title: p?.name ?? 'Profile',
-          subtitle: 'Profile',
-          tone: 'cyan',
-        })
-        return
+          title: p?.name ?? "Profile",
+          subtitle: "Profile",
+          tone: "cyan",
+        });
+        return;
       }
-      if (payload.type === 'library-skill' || payload.type === 'sort-skill') {
-        const s = data?.skills.find((x) => x.id === payload.skillId)
+      if (payload.type === "library-skill" || payload.type === "sort-skill") {
+        const s = data?.skills.find((x) => x.id === payload.skillId);
         setOverlay({
-          title: s?.name ?? 'Skill',
+          title: s?.name ?? "Skill",
           subtitle: s?.category,
-          tone: 'violet',
-        })
-        return
+          tone: "violet",
+        });
+        return;
       }
-      if (payload.type === 'library-layer' || payload.type === 'sort-layer') {
-        const l = data?.layers.find((x) => x.id === payload.layerId)
+      if (payload.type === "library-layer" || payload.type === "sort-layer") {
+        const l = data?.layers.find((x) => x.id === payload.layerId);
         setOverlay({
-          title: l?.name ?? 'Layer',
+          title: l?.name ?? "Layer",
           subtitle: l?.type,
-          tone: 'amber',
-        })
+          tone: "amber",
+        });
       }
     },
     [data],
-  )
+  );
 
-  const onDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      setOverlay(null)
-      handleAgentDragEnd(event, {
-        setSelectedProfile,
-        setSelectedSkills,
-        setSelectedLayers,
-      })
-    },
-    [],
-  )
+  const onDragEnd = useCallback((event: DragEndEvent) => {
+    setOverlay(null);
+    handleAgentDragEnd(event, {
+      setSelectedProfile,
+      setSelectedSkills,
+      setSelectedLayers,
+    });
+  }, []);
 
-  const onDragCancel = useCallback(() => setOverlay(null), [])
+  const onDragCancel = useCallback(() => setOverlay(null), []);
 
   const handleSaveAgent = () => {
     if (!agentName.trim()) {
-      alert('Please enter a name for your agent.')
-      return
+      alert("Please enter a name for your agent.");
+      return;
     }
     const newAgent: SavedAgent = {
       id: crypto.randomUUID(),
@@ -154,53 +169,61 @@ export function AgentStudio() {
       skillIds: selectedSkills,
       layerIds: selectedLayers,
       provider: selectedProvider || undefined,
-    }
-    appendAgent(newAgent)
-    setAgentName('')
-    alert(`Agent "${newAgent.name}" saved successfully!`)
-  }
+    };
+    appendAgent(newAgent);
+    setAgentName("");
+    alert(`Agent "${newAgent.name}" saved successfully!`);
+  };
 
   const handleLoadAgent = (agent: SavedAgent) => {
-    setSelectedProfile(agent.profileId || '')
-    setSelectedSkills(agent.skillIds || [])
-    setSelectedLayers([...(agent.layerIds || [])])
-    setAgentName(agent.name)
-    setSelectedProvider(agent.provider || '')
-  }
+    setSelectedProfile(agent.profileId || "");
+    setSelectedSkills(agent.skillIds || []);
+    setSelectedLayers([...(agent.layerIds || [])]);
+    setAgentName(agent.name);
+    setSelectedProvider(agent.provider || "");
+  };
 
-  const resolveSkill = (id: string, catalog: AgentData | null): Skill | undefined =>
-    catalog?.skills.find((s) => s.id === id)
-  const resolveLayer = (id: string, catalog: AgentData | null): Layer | undefined =>
-    catalog?.layers.find((l) => l.id === id)
+  const resolveSkill = (
+    id: string,
+    catalog: AgentData | null,
+  ): Skill | undefined => catalog?.skills.find((s) => s.id === id);
+  const resolveLayer = (
+    id: string,
+    catalog: AgentData | null,
+  ): Layer | undefined => catalog?.layers.find((l) => l.id === id);
 
   return (
-    <div className="min-h-screen text-slate-100">
-      <header className="border-b border-[#2a3444]/80 bg-[#0f1419]/85 backdrop-blur-md">
+    <div className="min-h-screen bg-app-page text-app-fg">
+      <header className="border-b border-app-header-border bg-app-header backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400/90">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-app-accent-eyebrow">
                 AI Agent Profile Builder
               </p>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              <h1 className="mt-2 text-3xl font-bold tracking-tight text-app-heading sm:text-4xl">
                 Compose your agent
               </h1>
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-400">
-                Drag profiles, skills, and personality layers onto the canvas. Reorder stacks, pick a
-                provider, and save presets locally.
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-app-muted">
+                Drag profiles, skills, and personality layers onto the canvas.
+                Reorder stacks, pick a provider, and save presets locally.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
+              <ThemeToggle theme={theme} onToggle={toggleTheme} />
               <button
                 type="button"
                 onClick={() => void refetch()}
                 disabled={loading}
                 className="inline-flex items-center justify-center rounded-xl bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-[#0a1628] shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {loading ? 'Loading…' : 'Reload catalog'}
+                {loading ? "Loading…" : "Reload catalog"}
               </button>
-              <span className="rounded-lg border border-[#2a3444] bg-[#161d27] px-3 py-2 text-xs text-slate-500">
-                Session <span className="font-mono text-slate-300">{sessionTime}s</span>
+              <span className="rounded-lg border border-app-session-border bg-app-session px-3 py-2 text-xs text-app-faint shadow-sm">
+                Session{" "}
+                <span className="font-mono text-app-session-mono">
+                  {sessionTime}s
+                </span>
               </span>
             </div>
           </div>
@@ -212,17 +235,21 @@ export function AgentStudio() {
         {error ? (
           <div
             role="alert"
-            className="mb-6 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+            className="mb-6 rounded-xl border border-app-error-border bg-app-error px-4 py-3 text-sm text-app-error-text"
           >
             {error}
           </div>
         ) : null}
 
         {loading && !data ? (
-          <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/5 px-6 py-16 text-center">
-            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
-            <p className="mt-4 text-sm text-cyan-100/90">Loading agent catalog…</p>
-            <p className="mt-1 text-xs text-slate-500">Simulated network delay (1–3s)</p>
+          <div className="rounded-2xl border border-app-loading-border bg-app-loading px-6 py-16 text-center">
+            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-app-loading-spinner border-t-transparent" />
+            <p className="mt-4 text-sm text-app-loading-text">
+              Loading agent catalog…
+            </p>
+            <p className="mt-1 text-xs text-app-faint">
+              Simulated network delay (1–3s)
+            </p>
           </div>
         ) : null}
 
@@ -241,78 +268,88 @@ export function AgentStudio() {
                 availableLayers={availableLayers}
                 onPickProfile={setSelectedProfile}
                 onPickSkill={(id) =>
-                  setSelectedSkills((prev) => (prev.includes(id) ? prev : [...prev, id]))
+                  setSelectedSkills((prev) =>
+                    prev.includes(id) ? prev : [...prev, id],
+                  )
                 }
                 onPickLayer={(id) =>
-                  setSelectedLayers((prev) => (prev.includes(id) ? prev : [...prev, id]))
+                  setSelectedLayers((prev) =>
+                    prev.includes(id) ? prev : [...prev, id],
+                  )
                 }
               />
 
-              <section className="space-y-6 rounded-2xl border border-[#2a3444] bg-[#121822]/40 p-5 shadow-xl shadow-black/20 backdrop-blur-sm sm:p-6">
+              <section className="space-y-6 rounded-2xl border border-app-canvas-border bg-app-canvas p-5 shadow-app-canvas backdrop-blur-sm sm:p-6">
                 <div>
-                  <h2 className="text-lg font-semibold text-white">Canvas</h2>
-                  <p className="text-sm text-slate-500">Drop targets for your configuration</p>
+                  <h2 className="text-lg font-semibold text-app-heading">Canvas</h2>
+                  <p className="text-sm text-app-faint">
+                    Drop targets for your configuration
+                  </p>
                 </div>
 
                 <ProfileDropSlot
                   profile={profileEntity}
-                  onClear={() => setSelectedProfile('')}
+                  onClear={() => setSelectedProfile("")}
                 />
 
                 <DropCanvasSection
                   id="drop-skills"
-                  dropData={{ type: 'drop-skills' }}
+                  dropData={{ type: "drop-skills" }}
                   title="Skills stack"
                   hint="Order matters for priority"
                   emptyLabel="Drop skills here or click items in the library."
                   itemIds={skillIdsForSortable}
                 >
                   {selectedSkills.map((skillId) => {
-                    const skill = resolveSkill(skillId, data)
+                    const skill = resolveSkill(skillId, data);
                     return (
                       <SortableCanvasItem
                         key={skillId}
                         id={`skill-${skillId}`}
-                        data={{ type: 'sort-skill', skillId }}
+                        data={{ type: "sort-skill", skillId }}
                         title={skill?.name ?? skillId}
                         subtitle={skill?.category}
                         accent="violet"
                         onRemove={() =>
-                          setSelectedSkills((prev) => prev.filter((x) => x !== skillId))
+                          setSelectedSkills((prev) =>
+                            prev.filter((x) => x !== skillId),
+                          )
                         }
                       />
-                    )
+                    );
                   })}
                 </DropCanvasSection>
 
                 <DropCanvasSection
                   id="drop-layers"
-                  dropData={{ type: 'drop-layers' }}
+                  dropData={{ type: "drop-layers" }}
                   title="Personality layers"
                   hint="Stack reasoning & tone"
                   emptyLabel="Drop layers here. Reorder with the handle."
                   itemIds={layerIdsForSortable}
                 >
                   {selectedLayers.map((layerId) => {
-                    const layer = resolveLayer(layerId, data)
+                    const layer = resolveLayer(layerId, data);
                     return (
                       <SortableCanvasItem
                         key={layerId}
                         id={`layer-${layerId}`}
-                        data={{ type: 'sort-layer', layerId }}
+                        data={{ type: "sort-layer", layerId }}
                         title={layer?.name ?? layerId}
                         subtitle={layer?.type}
                         accent="amber"
                         onRemove={() =>
-                          setSelectedLayers((prev) => prev.filter((x) => x !== layerId))
+                          setSelectedLayers((prev) =>
+                            prev.filter((x) => x !== layerId),
+                          )
                         }
                       />
-                    )
+                    );
                   })}
                 </DropCanvasSection>
 
                 <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-app-label">
                     AI provider
                   </h3>
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -320,13 +357,15 @@ export function AgentStudio() {
                       <button
                         key={p}
                         type="button"
-                        onClick={() => setSelectedProvider((cur) => (cur === p ? '' : p))}
+                        onClick={() =>
+                          setSelectedProvider((cur) => (cur === p ? "" : p))
+                        }
                         className={[
-                          'rounded-full border px-3 py-1.5 text-xs font-medium transition',
+                          "rounded-full border px-3 py-1.5 text-xs font-medium transition",
                           selectedProvider === p
-                            ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-100'
-                            : 'border-[#2a3444] text-slate-400 hover:border-slate-500 hover:text-slate-200',
-                        ].join(' ')}
+                            ? "border-app-provider-on-border bg-app-provider-on text-app-provider-on-text"
+                            : "border-app-provider-off-border text-app-provider-off-text hover:border-app-provider-hover-border hover:text-app-provider-hover-text",
+                        ].join(" ")}
                       >
                         {p}
                       </button>
@@ -334,15 +373,17 @@ export function AgentStudio() {
                   </div>
                 </div>
 
-                <div className="border-t border-[#2a3444] pt-5">
-                  <h3 className="text-sm font-semibold text-white">Save preset</h3>
+                <div className="border-t border-app-divider pt-5">
+                  <h3 className="text-sm font-semibold text-app-heading">
+                    Save preset
+                  </h3>
                   <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                     <input
                       type="text"
                       placeholder="Agent display name…"
                       value={agentName}
                       onChange={(e) => setAgentName(e.target.value)}
-                      className="min-h-11 flex-1 rounded-xl border border-[#2a3444] bg-[#0c1016] px-4 text-sm text-slate-100 placeholder:text-slate-600 focus:border-cyan-500/50 focus:outline-none focus:ring-2 focus:ring-cyan-500/20"
+                      className="min-h-11 flex-1 rounded-xl border border-app-input-border bg-app-input px-4 text-sm text-app-input-text placeholder:text-app-input-placeholder focus:border-cyan-500/50 focus:outline-none focus:ring-2 focus:ring-cyan-500/20"
                     />
                     <button
                       type="button"
@@ -369,87 +410,99 @@ export function AgentStudio() {
             onLoad={handleLoadAgent}
             onDelete={removeAt}
             onClearAll={() => {
-              if (confirm('Are you sure you want to clear all saved agents?')) clearAll()
+              if (confirm("Are you sure you want to clear all saved agents?"))
+                clearAll();
             }}
           />
         ) : null}
       </main>
     </div>
-  )
-}
+  );
+};
 
-function OverlayCard({ title, subtitle, tone }: OverlayInfo) {
+const OverlayCard = ({ title, subtitle, tone }: OverlayInfo) => {
   const ring =
-    tone === 'cyan'
-      ? 'border-cyan-400/50 shadow-cyan-500/20'
-      : tone === 'violet'
-        ? 'border-violet-400/50 shadow-violet-500/20'
-        : 'border-amber-400/50 shadow-amber-500/20'
+    tone === "cyan"
+      ? "border-[color:var(--overlay-cyan)] shadow-[0_25px_50px_-12px_var(--overlay-shadow-cyan)]"
+      : tone === "violet"
+        ? "border-[color:var(--overlay-violet)] shadow-[0_25px_50px_-12px_var(--overlay-shadow-violet)]"
+        : "border-[color:var(--overlay-amber)] shadow-[0_25px_50px_-12px_var(--overlay-shadow-amber)]";
   return (
     <div
-      className={`max-w-xs cursor-grabbing rounded-xl border-2 bg-[#161d27] px-4 py-3 shadow-2xl ${ring}`}
+      className={`max-w-xs cursor-grabbing rounded-xl border-2 bg-app-overlay px-4 py-3 shadow-2xl ${ring}`}
     >
-      <p className="font-semibold text-white">{title}</p>
-      {subtitle ? <p className="mt-0.5 text-xs uppercase text-slate-500">{subtitle}</p> : null}
+      <p className="font-semibold text-app-heading">{title}</p>
+      {subtitle ? (
+        <p className="mt-0.5 text-xs uppercase text-app-faint">{subtitle}</p>
+      ) : null}
     </div>
-  )
-}
+  );
+};
 
-function CvStrip() {
+const CvStrip = () => {
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-[#2a3444] bg-gradient-to-r from-[#161d27] to-[#121a24] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-2 rounded-xl border border-app-cv-border bg-gradient-to-r from-app-cv-from to-app-cv-to px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Candidate</p>
-        <p className="text-sm text-slate-300">
-          CV (PDF) — replace <code className="rounded bg-black/30 px-1 text-cyan-300">public/cv.pdf</code> with
-          yours for the submission.
+        <p className="text-xs font-semibold uppercase tracking-wider text-app-faint">
+          Candidate
+        </p>
+        <p className="text-sm text-app-cv-body">
+          CV (PDF) — replace{" "}
+          <code className="rounded bg-app-cv-code-bg px-1 text-app-cv-code-text">
+            public/cv.pdf
+          </code>{" "}
+          with yours for the submission.
         </p>
       </div>
       <a
         href="/cv.pdf"
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex shrink-0 items-center justify-center rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-4 py-2 text-sm font-semibold text-cyan-200 transition hover:bg-cyan-500/20"
+        className="inline-flex shrink-0 items-center justify-center rounded-lg border border-app-cv-link-border bg-app-cv-link px-4 py-2 text-sm font-semibold text-app-cv-link-text transition hover:bg-app-cv-link-hover"
       >
         Open CV
       </a>
     </div>
-  )
-}
+  );
+};
 
 interface LibraryColumnProps {
-  data: AgentData
-  availableSkills: Skill[]
-  availableLayers: Layer[]
-  onPickProfile: (id: string) => void
-  onPickSkill: (id: string) => void
-  onPickLayer: (id: string) => void
+  data: AgentData;
+  availableSkills: Skill[];
+  availableLayers: Layer[];
+  onPickProfile: (id: string) => void;
+  onPickSkill: (id: string) => void;
+  onPickLayer: (id: string) => void;
 }
 
-function LibraryColumn({
+const LibraryColumn = ({
   data,
   availableSkills,
   availableLayers,
   onPickProfile,
   onPickSkill,
   onPickLayer,
-}: LibraryColumnProps) {
+}: LibraryColumnProps) => {
   return (
     <section className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-white">Library</h2>
-        <p className="text-sm text-slate-500">Drag into the canvas or tap to add</p>
+        <h2 className="text-lg font-semibold text-app-heading">Library</h2>
+        <p className="text-sm text-app-faint">
+          Drag into the canvas or tap to add
+        </p>
       </div>
 
       <div className="space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">Profiles</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-app-label">
+          Profiles
+        </h3>
         <div className="grid max-h-[280px] gap-2 overflow-y-auto pr-1 sm:max-h-[320px]">
           {data.agentProfiles.map((p: AgentProfile) => (
             <DraggablePaletteItem
               key={p.id}
               id={`lib-profile-${p.id}`}
               kind="library-profile"
-              data={{ type: 'library-profile', profileId: p.id }}
+              data={{ type: "library-profile", profileId: p.id }}
               title={p.name}
               subtitle="Profile"
               onActivate={() => onPickProfile(p.id)}
@@ -459,14 +512,16 @@ function LibraryColumn({
       </div>
 
       <div className="space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">Skills</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-app-label">
+          Skills
+        </h3>
         <div className="grid max-h-[220px] gap-2 overflow-y-auto pr-1">
           {availableSkills.map((s) => (
             <DraggablePaletteItem
               key={s.id}
               id={`lib-skill-${s.id}`}
               kind="library-skill"
-              data={{ type: 'library-skill', skillId: s.id }}
+              data={{ type: "library-skill", skillId: s.id }}
               title={s.name}
               subtitle={s.category}
               onActivate={() => onPickSkill(s.id)}
@@ -474,19 +529,23 @@ function LibraryColumn({
           ))}
         </div>
         {availableSkills.length === 0 ? (
-          <p className="text-xs text-slate-600">All skills are on the canvas. Remove one to add again.</p>
+          <p className="text-xs text-app-subtle">
+            All skills are on the canvas. Remove one to add again.
+          </p>
         ) : null}
       </div>
 
       <div className="space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">Layers</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-app-label">
+          Layers
+        </h3>
         <div className="grid max-h-[220px] gap-2 overflow-y-auto pr-1">
           {availableLayers.map((l) => (
             <DraggablePaletteItem
               key={l.id}
               id={`lib-layer-${l.id}`}
               kind="library-layer"
-              data={{ type: 'library-layer', layerId: l.id }}
+              data={{ type: "library-layer", layerId: l.id }}
               title={l.name}
               subtitle={l.type}
               onActivate={() => onPickLayer(l.id)}
@@ -494,30 +553,36 @@ function LibraryColumn({
           ))}
         </div>
         {availableLayers.length === 0 ? (
-          <p className="text-xs text-slate-600">All layers are in use.</p>
+          <p className="text-xs text-app-subtle">All layers are in use.</p>
         ) : null}
       </div>
     </section>
-  )
-}
+  );
+};
 
 interface SavedAgentsGridProps {
-  data: AgentData
-  agents: SavedAgent[]
-  onLoad: (a: SavedAgent) => void
-  onDelete: (index: number) => void
-  onClearAll: () => void
+  data: AgentData;
+  agents: SavedAgent[];
+  onLoad: (a: SavedAgent) => void;
+  onDelete: (index: number) => void;
+  onClearAll: () => void;
 }
 
-function SavedAgentsGrid({ data, agents, onLoad, onDelete, onClearAll }: SavedAgentsGridProps) {
+const SavedAgentsGrid = ({
+  data,
+  agents,
+  onLoad,
+  onDelete,
+  onClearAll,
+}: SavedAgentsGridProps) => {
   return (
-    <section className="mt-10 rounded-2xl border border-cyan-500/20 bg-gradient-to-br from-cyan-500/5 to-transparent p-5 sm:p-6">
+    <section className="mt-10 rounded-2xl border border-app-saved-border bg-gradient-to-br from-app-saved-from to-transparent p-5 sm:p-6">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-lg font-semibold text-white">Saved agents</h2>
+        <h2 className="text-lg font-semibold text-app-heading">Saved agents</h2>
         <button
           type="button"
           onClick={onClearAll}
-          className="rounded-lg bg-red-500/15 px-3 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/25"
+          className="rounded-lg bg-app-danger px-3 py-2 text-xs font-semibold text-app-danger-text transition hover:bg-app-danger-hover"
         >
           Clear all
         </button>
@@ -526,27 +591,30 @@ function SavedAgentsGrid({ data, agents, onLoad, onDelete, onClearAll }: SavedAg
         {agents.map((agent, index) => (
           <article
             key={agent.id}
-            className="flex flex-col rounded-xl border border-[#2a3444] bg-[#161d27]/80 p-4 shadow-md"
+            className="flex flex-col rounded-xl border border-app-saved-card-border bg-app-saved-card p-4 shadow-md"
           >
-            <h3 className="font-semibold text-cyan-100">{agent.name}</h3>
-            <dl className="mt-2 space-y-1 text-xs text-slate-400">
+            <h3 className="font-semibold text-app-cyan-heading">{agent.name}</h3>
+            <dl className="mt-2 space-y-1 text-xs text-app-muted">
               <div>
-                <dt className="inline font-medium text-slate-500">Profile: </dt>
+                <dt className="inline font-medium text-app-faint">Profile: </dt>
                 <dd className="inline">
-                  {data.agentProfiles.find((p) => p.id === agent.profileId)?.name ?? '—'}
+                  {data.agentProfiles.find((p) => p.id === agent.profileId)
+                    ?.name ?? "—"}
                 </dd>
               </div>
               <div>
-                <dt className="inline font-medium text-slate-500">Skills: </dt>
+                <dt className="inline font-medium text-app-faint">Skills: </dt>
                 <dd className="inline">{agent.skillIds?.length ?? 0}</dd>
               </div>
               <div>
-                <dt className="inline font-medium text-slate-500">Layers: </dt>
+                <dt className="inline font-medium text-app-faint">Layers: </dt>
                 <dd className="inline">{agent.layerIds?.length ?? 0}</dd>
               </div>
               <div>
-                <dt className="inline font-medium text-slate-500">Provider: </dt>
-                <dd className="inline">{agent.provider ?? '—'}</dd>
+                <dt className="inline font-medium text-app-faint">
+                  Provider:{" "}
+                </dt>
+                <dd className="inline">{agent.provider ?? "—"}</dd>
               </div>
             </dl>
             <div className="mt-4 flex gap-2">
@@ -560,7 +628,7 @@ function SavedAgentsGrid({ data, agents, onLoad, onDelete, onClearAll }: SavedAg
               <button
                 type="button"
                 onClick={() => onDelete(index)}
-                className="rounded-lg bg-red-500/20 px-3 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/30"
+                className="rounded-lg bg-app-danger px-3 py-2 text-xs font-semibold text-app-danger-text transition hover:bg-app-danger-hover"
               >
                 Delete
               </button>
@@ -569,5 +637,5 @@ function SavedAgentsGrid({ data, agents, onLoad, onDelete, onClearAll }: SavedAg
         ))}
       </div>
     </section>
-  )
-}
+  );
+};

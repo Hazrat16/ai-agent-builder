@@ -5,7 +5,7 @@ const STORAGE_KEY = 'savedAgents'
 
 type StoredAgent = Omit<SavedAgent, 'id'> & { id?: string }
 
-function normalizeAgents(raw: unknown): SavedAgent[] {
+const normalizeAgents = (raw: unknown): SavedAgent[] => {
   if (!Array.isArray(raw)) return []
   return raw.map((item: StoredAgent) => ({
     id: typeof item.id === 'string' ? item.id : crypto.randomUUID(),
@@ -15,9 +15,9 @@ function normalizeAgents(raw: unknown): SavedAgent[] {
     layerIds: Array.isArray(item.layerIds) ? item.layerIds : [],
     provider: item.provider,
   }))
-}
+};
 
-function readAgentsFromStorage(): SavedAgent[] {
+const readAgentsFromStorage = (): SavedAgent[] => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (!saved) return []
@@ -28,9 +28,9 @@ function readAgentsFromStorage(): SavedAgent[] {
     console.error('Failed to parse saved agents', e)
     return []
   }
-}
+};
 
-export function useSavedAgents() {
+export const useSavedAgents = () => {
   const [savedAgents, setSavedAgents] = useState<SavedAgent[]>(() => readAgentsFromStorage())
 
   const persist = useCallback((next: SavedAgent[]) => {
@@ -60,4 +60,4 @@ export function useSavedAgents() {
   }, [])
 
   return { savedAgents, persist, clearAll, removeAt, appendAgent }
-}
+};

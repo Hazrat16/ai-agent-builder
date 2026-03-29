@@ -1,25 +1,338 @@
 @import "tailwindcss";
 
-@theme {
+/*
+ * Centralized theming: components use semantic Tailwind colors (bg-app-*,
+ * text-app-*, border-app-*, etc.) wired in @theme inline → CSS variables.
+ *
+ * Light values live on :root; dark overrides on html.dark (class toggled by
+ * useTheme). To tweak a theme, edit variables here only—no dark: in JSX.
+ */
+
+/* ─── Semantic theme tokens (light = :root, dark = html.dark) ─── */
+:root {
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --color-surface: #0f1419;
-  --color-surface-elevated: #161d27;
-  --color-border-subtle: #2a3444;
-  --color-accent: #22d3ee;
-  --color-accent-muted: #0891b2;
+  --overlay-cyan: rgb(34 211 238 / 0.55);
+  --overlay-violet: rgb(167 139 250 / 0.55);
+  --overlay-amber: rgb(251 191 36 / 0.55);
+  --overlay-shadow-cyan: rgb(6 182 212 / 0.18);
+  --overlay-shadow-violet: rgb(139 92 246 / 0.18);
+  --overlay-shadow-amber: rgb(245 158 11 / 0.18);
+  --app-page-bg: radial-gradient(
+      ellipse 120% 80% at 50% -20%,
+      #bae6fd 0%,
+      transparent 50%
+    ),
+    #f1f5f9;
+  --app-fg: #0f172a;
+  --app-fg-muted: #475569;
+  --app-fg-subtle: #64748b;
+  --app-fg-faint: #94a3b8;
+  --app-heading: #0f172a;
+  --app-label: #94a3b8;
+  --app-hint: #475569;
+  --app-border: rgb(226 232 240 / 0.95);
+  --app-header-bg: rgb(255 255 255 / 0.9);
+  --app-header-border: rgb(226 232 240 / 0.9);
+  --app-surface: #ffffff;
+  --app-surface-muted: #f8fafc;
+  --app-canvas: rgb(255 255 255 / 0.9);
+  --app-canvas-border: #e2e8f0;
+  --app-canvas-shadow: rgb(148 163 184 / 0.25);
+  --app-session-bg: #ffffff;
+  --app-session-border: #e2e8f0;
+  --app-session-mono: #334155;
+  --app-accent-eyebrow: #0e7490;
+  --app-cyan-heading: #155e75;
+  --app-input-bg: #ffffff;
+  --app-input-border: #e2e8f0;
+  --app-input-text: #0f172a;
+  --app-input-placeholder: #94a3b8;
+  --app-input-focus-ring: rgb(6 182 212 / 0.2);
+  --app-drop-idle-bg: #f8fafc;
+  --app-drop-idle-border: #cbd5e1;
+  --app-drop-active-border: rgb(6 182 212 / 0.5);
+  --app-drop-active-bg: #ecfeff;
+  --app-empty-text: #64748b;
+  --app-palette-card: rgb(255 255 255 / 0.95);
+  --app-sortable-bg: #ffffff;
+  --app-sortable-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  --app-grip-hover: #f1f5f9;
+  --app-overlay-bg: #ffffff;
+  --app-toggle-border: #e2e8f0;
+  --app-toggle-bg: #ffffff;
+  --app-toggle-fg: #334155;
+  --app-toggle-hover: #f8fafc;
+  --app-error-border: #fecaca;
+  --app-error-bg: #fef2f2;
+  --app-error-text: #7f1d1d;
+  --app-loading-border: #a5f3fc;
+  --app-loading-bg: #ecfeff;
+  --app-loading-spinner: #0891b2;
+  --app-loading-text: #164e63;
+  --app-provider-active-border: rgb(6 182 212 / 0.5);
+  --app-provider-active-bg: #cffafe;
+  --app-provider-active-text: #164e63;
+  --app-provider-idle-border: #e2e8f0;
+  --app-provider-idle-text: #475569;
+  --app-provider-idle-hover-border: #cbd5e1;
+  --app-provider-idle-hover-text: #0f172a;
+  --app-divider: #e2e8f0;
+  --app-saved-section-border: rgb(165 243 254 / 0.8);
+  --app-saved-section-from: #ecfeff;
+  --app-saved-card-border: #e2e8f0;
+  --app-saved-card-bg: rgb(255 255 255 / 0.95);
+  --app-danger-soft-bg: #fee2e2;
+  --app-danger-soft-text: #991b1b;
+  --app-danger-soft-hover: #fecaca;
+  --app-cv-strip-border: #e2e8f0;
+  --app-cv-strip-from: #f0f9ff;
+  --app-cv-strip-to: #f8fafc;
+  --app-cv-body: #334155;
+  --app-cv-code-bg: #e2e8f0;
+  --app-cv-code-text: #155e75;
+  --app-cv-link-border: rgb(34 211 238 / 0.6);
+  --app-cv-link-bg: #cffafe;
+  --app-cv-link-text: #164e63;
+  --app-cv-link-hover: #a5f3fc;
+  --app-clear-hover-bg: #f1f5f9;
+  --app-clear-hover-text: #1e293b;
+  --palette-profile-border: #a5f3fc;
+  --palette-profile-border-hover: #22d3ee;
+  --palette-profile-chip-bg: #cffafe;
+  --palette-profile-chip-fg: #164e63;
+  --palette-profile-ring: rgb(6 182 212 / 0.4);
+  --palette-skill-border: #ddd6fe;
+  --palette-skill-border-hover: #a78bfa;
+  --palette-skill-chip-bg: #ede9fe;
+  --palette-skill-chip-fg: #5b21b6;
+  --palette-skill-ring: rgb(139 92 246 / 0.4);
+  --palette-layer-border: #fde68a;
+  --palette-layer-border-hover: #fbbf24;
+  --palette-layer-chip-bg: #fef3c7;
+  --palette-layer-chip-fg: #92400e;
+  --palette-layer-ring: rgb(245 158 11 / 0.4);
+  --accent-violet-border: #c4b5fd;
+  --accent-violet-chip-bg: #ede9fe;
+  --accent-violet-chip-fg: #5b21b6;
+  --accent-violet-btn: #6d28d9;
+  --accent-violet-btn-hover: #ede9fe;
+  --accent-amber-border: #fcd34d;
+  --accent-amber-chip-bg: #fef3c7;
+  --accent-amber-chip-fg: #92400e;
+  --accent-amber-btn: #b45309;
+  --accent-amber-btn-hover: #fef3c7;
+}
+
+html.dark {
+  --overlay-cyan: rgb(34 211 238 / 0.5);
+  --overlay-violet: rgb(167 139 250 / 0.5);
+  --overlay-amber: rgb(251 191 36 / 0.5);
+  --overlay-shadow-cyan: rgb(6 182 212 / 0.2);
+  --overlay-shadow-violet: rgb(139 92 246 / 0.2);
+  --overlay-shadow-amber: rgb(245 158 11 / 0.2);
+  --app-page-bg: radial-gradient(
+      ellipse 120% 80% at 50% -20%,
+      #1e3a5f 0%,
+      transparent 50%
+    ),
+    #0f1419;
+  --app-fg: #f1f5f9;
+  --app-fg-muted: #94a3b8;
+  --app-fg-subtle: #64748b;
+  --app-fg-faint: #64748b;
+  --app-heading: #ffffff;
+  --app-label: #94a3b8;
+  --app-hint: #64748b;
+  --app-border: rgb(42 52 68 / 0.8);
+  --app-header-bg: rgb(15 20 25 / 0.85);
+  --app-header-border: rgb(42 52 68 / 0.8);
+  --app-surface: #161d27;
+  --app-surface-muted: #0c1016;
+  --app-canvas: rgb(18 24 34 / 0.4);
+  --app-canvas-border: #2a3444;
+  --app-canvas-shadow: rgb(0 0 0 / 0.2);
+  --app-session-bg: #161d27;
+  --app-session-border: #2a3444;
+  --app-session-mono: #cbd5e1;
+  --app-accent-eyebrow: rgb(34 211 238 / 0.9);
+  --app-cyan-heading: #a5f4fc;
+  --app-input-bg: #0c1016;
+  --app-input-border: #2a3444;
+  --app-input-text: #f1f5f9;
+  --app-input-placeholder: #64748b;
+  --app-input-focus-ring: rgb(6 182 212 / 0.2);
+  --app-drop-idle-bg: rgb(12 16 22 / 0.6);
+  --app-drop-idle-border: #2a3444;
+  --app-drop-active-border: rgb(34 211 238 / 0.5);
+  --app-drop-active-bg: rgb(6 182 212 / 0.05);
+  --app-empty-text: #64748b;
+  --app-palette-card: rgb(22 29 39 / 0.9);
+  --app-sortable-bg: rgb(18 24 34 / 0.95);
+  --app-sortable-shadow: none;
+  --app-grip-hover: rgb(255 255 255 / 0.05);
+  --app-overlay-bg: #161d27;
+  --app-toggle-border: #2a3444;
+  --app-toggle-bg: #161d27;
+  --app-toggle-fg: #fde68a;
+  --app-toggle-hover: #1c2636;
+  --app-error-border: rgb(239 68 68 / 0.4);
+  --app-error-bg: rgb(239 68 68 / 0.1);
+  --app-error-text: #fecaca;
+  --app-loading-border: rgb(6 182 212 / 0.3);
+  --app-loading-bg: rgb(6 182 212 / 0.05);
+  --app-loading-spinner: #22d3ee;
+  --app-loading-text: rgb(207 250 254 / 0.9);
+  --app-provider-active-border: rgb(34 211 238 / 0.6);
+  --app-provider-active-bg: rgb(6 182 212 / 0.15);
+  --app-provider-active-text: #cffafe;
+  --app-provider-idle-border: #2a3444;
+  --app-provider-idle-text: #94a3b8;
+  --app-provider-idle-hover-border: #64748b;
+  --app-provider-idle-hover-text: #e2e8f0;
+  --app-divider: #2a3444;
+  --app-saved-section-border: rgb(6 182 212 / 0.2);
+  --app-saved-section-from: rgb(6 182 212 / 0.05);
+  --app-saved-card-border: #2a3444;
+  --app-saved-card-bg: rgb(22 29 39 / 0.8);
+  --app-danger-soft-bg: rgb(239 68 68 / 0.15);
+  --app-danger-soft-text: #fca5a5;
+  --app-danger-soft-hover: rgb(239 68 68 / 0.25);
+  --app-cv-strip-border: #2a3444;
+  --app-cv-strip-from: #161d27;
+  --app-cv-strip-to: #121a24;
+  --app-cv-body: #cbd5e1;
+  --app-cv-code-bg: rgb(0 0 0 / 0.3);
+  --app-cv-code-text: #67e8f9;
+  --app-cv-link-border: rgb(6 182 212 / 0.4);
+  --app-cv-link-bg: rgb(6 182 212 / 0.1);
+  --app-cv-link-text: #a5f4fc;
+  --app-cv-link-hover: rgb(6 182 212 / 0.2);
+  --app-clear-hover-bg: rgb(255 255 255 / 0.05);
+  --app-clear-hover-text: #e2e8f0;
+  --palette-profile-border: rgb(6 182 212 / 0.35);
+  --palette-profile-border-hover: rgb(34 211 238 / 0.55);
+  --palette-profile-chip-bg: rgb(6 182 212 / 0.15);
+  --palette-profile-chip-fg: #a5f4fc;
+  --palette-profile-ring: rgb(34 211 238 / 0.4);
+  --palette-skill-border: rgb(139 92 246 / 0.35);
+  --palette-skill-border-hover: rgb(167 139 250 / 0.55);
+  --palette-skill-chip-bg: rgb(139 92 246 / 0.15);
+  --palette-skill-chip-fg: #ddd6fe;
+  --palette-skill-ring: rgb(167 139 250 / 0.4);
+  --palette-layer-border: rgb(245 158 11 / 0.35);
+  --palette-layer-border-hover: rgb(251 191 36 / 0.55);
+  --palette-layer-chip-bg: rgb(245 158 11 / 0.15);
+  --palette-layer-chip-fg: #fde68a;
+  --palette-layer-ring: rgb(251 191 36 / 0.4);
+  --accent-violet-border: rgb(139 92 246 / 0.3);
+  --accent-violet-chip-bg: rgb(139 92 246 / 0.12);
+  --accent-violet-chip-fg: #ddd6fe;
+  --accent-violet-btn: #c4b5fd;
+  --accent-violet-btn-hover: rgb(139 92 246 / 0.15);
+  --accent-amber-border: rgb(245 158 11 / 0.3);
+  --accent-amber-chip-bg: rgb(245 158 11 / 0.12);
+  --accent-amber-chip-fg: #fde68a;
+  --accent-amber-btn: #fcd34d;
+  --accent-amber-btn-hover: rgb(245 158 11 / 0.15);
 }
 
 html {
+  color-scheme: light;
+}
+
+html.dark {
   color-scheme: dark;
+}
+
+@theme inline {
+  --color-app-fg: var(--app-fg);
+  --color-app-muted: var(--app-fg-muted);
+  --color-app-subtle: var(--app-fg-subtle);
+  --color-app-faint: var(--app-fg-faint);
+  --color-app-heading: var(--app-heading);
+  --color-app-label: var(--app-label);
+  --color-app-hint: var(--app-hint);
+  --color-app-border: var(--app-border);
+  --color-app-header: var(--app-header-bg);
+  --color-app-header-border: var(--app-header-border);
+  --color-app-surface: var(--app-surface);
+  --color-app-surface-muted: var(--app-surface-muted);
+  --color-app-canvas: var(--app-canvas);
+  --color-app-canvas-border: var(--app-canvas-border);
+  --color-app-session: var(--app-session-bg);
+  --color-app-session-border: var(--app-session-border);
+  --color-app-session-mono: var(--app-session-mono);
+  --color-app-accent-eyebrow: var(--app-accent-eyebrow);
+  --color-app-cyan-heading: var(--app-cyan-heading);
+  --color-app-input: var(--app-input-bg);
+  --color-app-input-border: var(--app-input-border);
+  --color-app-input-text: var(--app-input-text);
+  --color-app-input-placeholder: var(--app-input-placeholder);
+  --color-app-drop-idle: var(--app-drop-idle-bg);
+  --color-app-drop-idle-border: var(--app-drop-idle-border);
+  --color-app-drop-active: var(--app-drop-active-bg);
+  --color-app-drop-active-border: var(--app-drop-active-border);
+  --color-app-empty: var(--app-empty-text);
+  --color-app-palette: var(--app-palette-card);
+  --color-app-sortable: var(--app-sortable-bg);
+  --color-app-overlay: var(--app-overlay-bg);
+  --color-app-toggle-border: var(--app-toggle-border);
+  --color-app-toggle: var(--app-toggle-bg);
+  --color-app-toggle-fg: var(--app-toggle-fg);
+  --color-app-toggle-hover: var(--app-toggle-hover);
+  --color-app-error-border: var(--app-error-border);
+  --color-app-error: var(--app-error-bg);
+  --color-app-error-text: var(--app-error-text);
+  --color-app-loading-border: var(--app-loading-border);
+  --color-app-loading: var(--app-loading-bg);
+  --color-app-loading-spinner: var(--app-loading-spinner);
+  --color-app-loading-text: var(--app-loading-text);
+  --color-app-provider-on-border: var(--app-provider-active-border);
+  --color-app-provider-on: var(--app-provider-active-bg);
+  --color-app-provider-on-text: var(--app-provider-active-text);
+  --color-app-provider-off-border: var(--app-provider-idle-border);
+  --color-app-provider-off-text: var(--app-provider-idle-text);
+  --color-app-divider: var(--app-divider);
+  --color-app-saved-border: var(--app-saved-section-border);
+  --color-app-saved-from: var(--app-saved-section-from);
+  --color-app-saved-card-border: var(--app-saved-card-border);
+  --color-app-saved-card: var(--app-saved-card-bg);
+  --color-app-danger: var(--app-danger-soft-bg);
+  --color-app-danger-text: var(--app-danger-soft-text);
+  --color-app-danger-hover: var(--app-danger-soft-hover);
+  --color-app-cv-border: var(--app-cv-strip-border);
+  --color-app-cv-from: var(--app-cv-strip-from);
+  --color-app-cv-to: var(--app-cv-strip-to);
+  --color-app-cv-body: var(--app-cv-body);
+  --color-app-cv-code-bg: var(--app-cv-code-bg);
+  --color-app-cv-code-text: var(--app-cv-code-text);
+  --color-app-cv-link-border: var(--app-cv-link-border);
+  --color-app-cv-link: var(--app-cv-link-bg);
+  --color-app-cv-link-text: var(--app-cv-link-text);
+  --color-app-cv-link-hover: var(--app-cv-link-hover);
+  --color-app-provider-hover-border: var(--app-provider-idle-hover-border);
+  --color-app-provider-hover-text: var(--app-provider-idle-hover-text);
+  --color-app-grip-hover: var(--app-grip-hover);
+  --color-app-clear-hover-bg: var(--app-clear-hover-bg);
+  --color-app-clear-hover-fg: var(--app-clear-hover-text);
+}
+
+@utility bg-app-page {
+  background: var(--app-page-bg);
+}
+
+@utility shadow-app-canvas {
+  box-shadow: 0 25px 50px -12px var(--app-canvas-shadow);
+}
+
+@utility shadow-app-sortable {
+  box-shadow: var(--app-sortable-shadow);
 }
 
 body {
   margin: 0;
   min-height: 100vh;
   font-family: var(--font-sans);
-  background: radial-gradient(ellipse 120% 80% at 50% -20%, #1e3a5f 0%, transparent 50%),
-    var(--color-surface);
-  color: #e8eef5;
   -webkit-font-smoothing: antialiased;
 }
 
